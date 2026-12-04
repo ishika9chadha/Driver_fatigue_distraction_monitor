@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drivion - AI Driver Safety System</title>
+    <style>
+        :root { --bg-white: #ffffff; --bg-green: #f0fdf4; --text-main: #0f172a; --text-muted: #475569; --primary-green: #10b981; --primary-green-hover: #059669; --border-color: #e2e8f0; }
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-white); color: var(--text-main); scroll-behavior: smooth; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 8%; position: fixed; width: 100%; top: 0; z-index: 1000; box-sizing: border-box; transition: all 0.35s ease; background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+        nav.scrolled { background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); padding: 14px 8%; }
+        .logo-area { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .logo-area img { height: 42px; width: auto; object-fit: contain; border-radius: 8px; }
+        .brand-title { font-size: 1.5rem; font-weight: 700; letter-spacing: 1px; color: #ffffff; }
+        .nav-links { display: flex; gap: 28px; align-items: center; }
+        .nav-links a { color: #f1f5f9; text-decoration: none; font-weight: 500; font-size: 0.95rem; transition: color 0.3s; }
+        nav.scrolled .nav-links a { color: #cbd5e1; }
+        .nav-links a:hover { color: #34d399; }
+        .btn-nav { background: var(--primary-green); color: white !important; padding: 9px 20px; border-radius: 6px; font-weight: 600 !important; }
+        .btn-nav:hover { background: var(--primary-green-hover); }
+        .hero { position: relative; height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+        .hero video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: brightness(0.4); }
+        .hero-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: -1; }
+        .hero-content { max-width: 850px; padding: 0 20px; color: #ffffff; }
+        .hero h1 { font-size: 3.8rem; margin-bottom: 20px; font-weight: 700; }
+        .hero h1 span { color: #34d399; }
+        .hero p { font-size: 1.2rem; color: #cbd5e1; margin-bottom: 35px; line-height: 1.6; }
+        .btn-cta { display: inline-block; background: var(--primary-green); color: white; padding: 15px 35px; font-size: 1.1rem; font-weight: 600; text-decoration: none; border-radius: 6px; transition: transform 0.2s, background 0.2s; }
+        .btn-cta:hover { transform: translateY(-2px); background: var(--primary-green-hover); }
+        section { padding: 90px 10%; }
+        .section-title { text-align: center; font-size: 2.3rem; margin-bottom: 12px; font-weight: 700; }
+        .section-subtitle { text-align: center; color: var(--text-muted); font-size: 1.1rem; margin-bottom: 60px; }
+    </style>
+</head>
+<body>
+    <nav id="navbar">
+        <a href="#" class="logo-area">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Drivion Logo" onerror="this.style.display='none'">
+            <span class="brand-title">DRIVION</span>
+        </a>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#about">Our Mission</a>
+            <a href="#guide">How It Works</a>
+            <a href="#feedback">Feedback</a>
+            <a href="/monitor" class="btn-nav">Get the App</a>
+        </div>
+    </nav>
+    <header class="hero">
+        <video autoplay muted loop playsinline>
+            <source src="{{ url_for('static', filename='driving.mp4') }}" type="video/mp4">
+        </video>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>Surakshit Safar, <span>Behtar Kal</span></h1>
+            <p>An intelligent, non-intrusive AI safety guardian designed for Indian roads. Protecting you and your loved ones from fatigue, drowsiness, and distraction in real time.</p>
+            <a href="/monitor" class="btn-cta">Start Drivion Monitor →</a>
+        </div>
+    </header>
+
+
+    <section id="features" style="background: var(--bg-white);">
+        <h2 class="section-title">Features that keep you safe</h2>
+        <p class="section-subtitle">Advanced technology designed to protect you on every journey.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; max-width: 1100px; margin: 0 auto;">
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div style="font-size: 2rem; margin-bottom: 20px;">👁️</div>
+                <h3 style="margin-top: 0; font-size: 1.3rem;">Real-time drowsiness detection</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">Advanced AI monitors your face and eyes to detect fatigue before it becomes dangerous.</p>
+            </div>
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div style="font-size: 2rem; margin-bottom: 20px;">🔔</div>
+                <h3 style="margin-top: 0; font-size: 1.3rem;">Gentle, effective alerts</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">Audio and visual alerts wake you up without startling you.</p>
+            </div>
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div style="font-size: 2rem; margin-bottom: 20px;">🛡️</div>
+                <h3 style="margin-top: 0; font-size: 1.3rem;">Privacy-first</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">All processing happens on your device. No data sent to servers.</p>
+            </div>
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div style="font-size: 2rem; margin-bottom: 20px;">✨</div>
+                <h3 style="margin-top: 0; font-size: 1.3rem;">No nagging</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">Smart enough to tell the difference between blinking and drowsiness.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" style="background: var(--bg-green);">
+        <h2 class="section-title">Built with Care for Every Driver</h2>
+        <p class="section-subtitle">Addressing road safety head-on with cutting-edge AI and complete driver empathy.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; max-width: 1100px; margin: 0 auto;">
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <h3 style="margin-top: 0;">The Human Cost</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">Thousands of families suffer losses every year due to momentary driver fatigue and mobile phone distractions. Drivion acts as an unflagging co-pilot to watch over you.</p>
+            </div>
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <h3 style="margin-top: 0;">Zero Hardware Cost</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">No expensive cameras or external IoT sensors needed. Drivion runs smoothly on any standard laptop webcam or smartphone browser right out of the box.</p>
+            </div>
+            <div style="background: #ffffff; padding: 35px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <h3 style="margin-top: 0;">Rooted in India</h3>
+                <p style="color: var(--text-muted); line-height: 1.6; margin: 0;">Designed keeping Indian driving conditions, long highway journeys, and everyday commuters in mind—making advanced AI accessible to everyone.</p>
+            </div>
+        </div>
+    </section>
+    
+    <section id="guide" style="background: var(--bg-white);">
+        <h2 class="section-title">How it works</h2>
+        <p class="section-subtitle">Get started in three simple steps</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 50px; max-width: 1000px; margin: 0 auto; text-align: center;">
+            <div style="padding: 20px;">
+                <div style="width: 55px; height: 55px; background: var(--primary-green); color: white; font-size: 1.4rem; font-weight: bold; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);">1</div>
+                <span style="font-size: 2.5rem; margin-bottom: 15px; display: block;">📱</span>
+                <h3 style="font-size: 1.3rem; margin-bottom: 10px;">Mount phone facing you</h3>
+                <p style="font-size: 0.98rem; color: var(--text-muted); margin: 0;">Position your phone where it can clearly see your face.</p>
+            </div>
+            <div style="padding: 20px;">
+                <div style="width: 55px; height: 55px; background: var(--primary-green); color: white; font-size: 1.4rem; font-weight: bold; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);">2</div>
+                <span style="font-size: 2.5rem; margin-bottom: 15px; display: block;">🚗</span>
+                <h3 style="font-size: 1.3rem; margin-bottom: 10px;">Start your drive</h3>
+                <p style="font-size: 0.98rem; color: var(--text-muted); margin: 0;">Launch the app and begin your journey with confidence.</p>
+            </div>
+            <div style="padding: 20px;">
+                <div style="width: 55px; height: 55px; background: var(--primary-green); color: white; font-size: 1.4rem; font-weight: bold; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);">3</div>
+                <span style="font-size: 2.5rem; margin-bottom: 15px; display: block;">⚠️</span>
+                <h3 style="font-size: 1.3rem; margin-bottom: 10px;">Get alerted before it's risky</h3>
+                <p style="font-size: 0.98rem; color: var(--text-muted); margin: 0;">Receive timely alerts when drowsiness is detected.</p>
+            </div>
+        </div>
+    </section>
+
+
+<section id="feedback" style="background: var(--bg-green);">
+        <h2 class="section-title">We Value Your Perspective</h2>
+        <p class="section-subtitle">Help us improve Drivion. Send your feedback and ideas directly to the team.</p>
+        <div style="background: #ffffff; max-width: 600px; margin: 0 auto; padding: 40px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                <div style="background: #d1fae5; color: #065f46; padding: 15px; border-radius: 6px; margin-bottom: 20px; text-align: center; font-weight: 500;">{{ messages[0] }}</div>
+              {% endif %}
+            {% endwith %}
+            <form action="/submit_feedback" method="POST">
+                <div style="margin-bottom: 20px; text-align: left;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500;">Your Name</label>
+                    <input type="text" name="name" placeholder="Enter your name" required style="width: 100%; padding: 13px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box;">
+                </div>
+                <div style="margin-bottom: 20px; text-align: left;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500;">Your Email</label>
+                    <input type="email" name="email" placeholder="Enter your email" required style="width: 100%; padding: 13px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box;">
+                </div>
+                <div style="margin-bottom: 20px; text-align: left;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500;">Your Feedback / Suggestions</label>
+                    <textarea name="message" rows="4" placeholder="How can we make Drivion better?" required style="width: 100%; padding: 13px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box;"></textarea>
+                </div>
+                <button type="submit" class="btn-cta" style="width: 100%; border: none; cursor: pointer;">Submit Feedback</button>
+            </form>
+        </div>
+    </section>
+    <div style="background: var(--primary-green); color: white; text-align: center; padding: 80px 10%;">
+        <h2 style="font-size: 2.5rem; margin-bottom: 15px;">Ready to drive safer?</h2>
+        <p style="font-size: 1.1rem; margin-bottom: 30px; opacity: 0.9;">Join thousands of drivers who trust Drivion to keep them alert on the road.</p>
+        <a href="/monitor" class="btn-cta" style="background: #ffffff; color: var(--primary-green);">Start Drivion Monitor →</a>
+    </div>
+
+    <footer style="background: #0a1128; text-align: center; padding: 50px 20px; color: #94a3b8; border-top: 1px solid #1e293b;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 25px;">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Drivion Logo" style="height: 38px; border-radius: 8px;" onerror="this.style.display='none'">
+            <span style="color: #ffffff; font-size: 1.4rem; font-weight: 700;">Drivion - Drive Safe</span>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 30px; margin-bottom: 25px; flex-wrap: wrap;">
+            <a href="#features" style="color: #cbd5e1; text-decoration: none;">Features</a>
+            <a href="#about" style="color: #cbd5e1; text-decoration: none;">Our Mission</a>
+            <a href="#guide" style="color: #cbd5e1; text-decoration: none;">How It Works</a>
+            <a href="#feedback" style="color: #cbd5e1; text-decoration: none;">Feedback</a>
+            <a href="/monitor" style="color: #cbd5e1; text-decoration: none;">Monitor App</a>
+        </div>
+        <p style="color: #64748b; font-size: 0.9rem; margin: 0;">&copy; 2026 Drivion - Drive Safe. All rights reserved.</p>
+    </footer>
+
+    <script>
+        window.addEventListener('scroll', function() {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+</body>
+</html>
