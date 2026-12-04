@@ -1,7 +1,27 @@
+# Virtual environments & Python caches
 venv/
+.venv/
+.venv-new/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Secrets & local runtime files
+.env
+*.env
+runs/
+feedback_submissions.txt
+
+# Datasets (keep out of Git)
 Driver Drowsiness Data/
 NTHU-DDD/
 StateFarm Dataset/
 YawDD/
-__pycache__/
-*.pyc
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
