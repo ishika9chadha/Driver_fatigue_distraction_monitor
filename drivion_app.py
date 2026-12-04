@@ -1,9 +1,13 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, Response, jsonify
 import cv2
+import numpy as np
 import os
 import time
 import atexit
 import threading
+import json
+import base64
+import urllib.request
 from pathlib import Path
 from dotenv import load_dotenv
 import smtplib
@@ -23,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env", override=True)
 
 app = Flask(__name__)
-app.secret_key = 'drivion_secret_key'
+app.secret_key = os.getenv("SECRET_KEY", "drivion_secret_key")
 
 DEFAULT_YAML = BASE_DIR / "configs" / "default.yaml"
 cfg_path = DEFAULT_YAML if DEFAULT_YAML.exists() else None
@@ -115,6 +119,78 @@ def status_api():
     return jsonify(snapshot)
 
 
+@app.route('/process_frame', methods=['POST'])
+def process_frame_api():
+    global current_state
+
+    data = request.get_json(silent=True) or {}
+    img_b64 = data.get("image", "")
+    timestamp = float(data.get("timestamp", 0.0))
+    frame_index = int(data.get("frame_index", 0))
+
+    if not img_b64:
+        return jsonify({"error": "No image provided"}), 400
+
+    if "," in img_b64:
+        img_b64 = img_b64.split(",", 1)[1]
+
+    try:
+        raw_bytes = base64.b64decode(img_b64)
+        np_arr = np.frombuffer(raw_bytes, dtype=np.uint8)
+        frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+        if frame is None:
+            return jsonify({"error": "Invalid image frame"}), 400
+    except Exception as err:
+        return jsonify({"error": f"Decode failed: {err}"}), 400
+
+    packet = FramePacket(
+        frame=frame,
+        timestamp=timestamp,
+        frame_index=frame_index,
+        source_id="browser",
+    )
+
+    try:
+        with pipeline_lock:
+            proc = pipeline.process_frame(packet)
+    except Exception as err:
+        print(f"[PIPELINE ERROR] {type(err).__name__}: {err}")
+        return jsonify({"error": "Pipeline processing failed"}), 500
+
+    pred, status_text, alert_reasons = _map_processed_to_pred(proc)
+    is_urgent = proc.state in (
+        DriverState.DROWSY,
+        DriverState.EYES_CLOSED,
+        DriverState.PHONE_USE,
+    )
+    yawns_flag = 1 if proc.state == DriverState.YAWNING else 0
+
+    _trigger_alarm_async(pred, alert_reasons, timestamp, is_urgent, yawns_flag)
+
+    with state_lock:
+        current_state = {"pred": pred, "text": status_text}
+
+    try:
+        proc.packet = packet
+        with pipeline_lock:
+            drawn = draw_overlay(proc)
+    except Exception as err:
+        print(f"[OVERLAY ERROR] {type(err).__name__}: {err}")
+        drawn = frame
+
+    ok, buf = cv2.imencode('.jpg', drawn, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+    if not ok:
+        return jsonify({"error": "Encode failed"}), 500
+
+    out_b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+    return jsonify({
+        "pred": pred,
+        "text": status_text,
+        "reasons": alert_reasons,
+        "image": f"data:image/jpeg;base64,{out_b64}",
+    })
+
+
 @app.route('/submit_feedback', methods=['POST'])
 def submit_feedback():
     name = (request.form.get('name') or "").strip()
@@ -124,51 +200,79 @@ def submit_feedback():
     receiver_email = "ishikachadha098@gmail.com"
     smtp_server = "smtp.gmail.com"
     smtp_port = 587
+    subject = f"New Feedback from {name or 'Anonymous'} via Drivion"
+    email_content = (
+        f"Name: {name}\n"
+        f"Email: {sender_email}\n\n"
+        f"Message:\n{message_body}"
+    )
 
+    resend_key = (os.getenv("RESEND_API_KEY") or "").strip()
     my_gmail = (os.getenv("MAIL_USERNAME") or "").strip()
     app_password = (os.getenv("MAIL_PASSWORD") or "").replace(" ", "").strip()
 
     try:
-        if not my_gmail or not app_password:
-            raise ValueError("MAIL_USERNAME or MAIL_PASSWORD is missing in .env")
-
-        msg = MIMEMultipart()
-        msg['From'] = my_gmail
-        msg['To'] = receiver_email
-        if sender_email:
-            msg['Reply-To'] = sender_email
-        msg['Subject'] = f"New Feedback from {name or 'Anonymous'} via Drivion"
-
-        email_content = (
-            f"Name: {name}\n"
-            f"Email: {sender_email}\n\n"
-            f"Message:\n{message_body}"
-        )
-        msg.attach(MIMEText(email_content, 'plain'))
-
         sent = False
         errors = []
 
-        for mode in ("ssl_465", "tls_587"):
+        # 1. Send via HTTPS (port 443) using Resend API when configured
+        if resend_key:
             try:
-                if mode == "ssl_465":
-                    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-                        server.login(my_gmail, app_password)
-                        server.sendmail(my_gmail, receiver_email, msg.as_string())
-                else:
-                    with smtplib.SMTP(smtp_server, smtp_port, timeout=15) as server:
-                        server.ehlo()
-                        server.starttls()
-                        server.ehlo()
-                        server.login(my_gmail, app_password)
-                        server.sendmail(my_gmail, receiver_email, msg.as_string())
-                sent = True
-                break
+                payload_dict = {
+                    "from": "Drivion <onboarding@resend.dev>",
+                    "to": [receiver_email],
+                    "subject": subject,
+                    "text": email_content,
+                }
+                if sender_email:
+                    payload_dict["reply_to"] = sender_email
+
+                req = urllib.request.Request(
+                    "https://api.resend.com/emails",
+                    data=json.dumps(payload_dict).encode("utf-8"),
+                    headers={
+                        "Authorization": f"Bearer {resend_key}",
+                        "Content-Type": "application/json",
+                        "User-Agent": "DrivionApp/1.0",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    if 200 <= resp.status < 300:
+                        sent = True
             except Exception as err:
-                errors.append(f"{mode}: {type(err).__name__}: {err}")
+                errors.append(f"https_resend: {type(err).__name__}: {err}")
+
+        # 2. Fallback to Gmail SMTP
+        if not sent and my_gmail and app_password:
+            msg = MIMEMultipart()
+            msg['From'] = my_gmail
+            msg['To'] = receiver_email
+            if sender_email:
+                msg['Reply-To'] = sender_email
+            msg['Subject'] = subject
+            msg.attach(MIMEText(email_content, 'plain'))
+
+            for mode in ("ssl_465", "tls_587"):
+                try:
+                    if mode == "ssl_465":
+                        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+                            server.login(my_gmail, app_password)
+                            server.sendmail(my_gmail, receiver_email, msg.as_string())
+                    else:
+                        with smtplib.SMTP(smtp_server, smtp_port, timeout=15) as server:
+                            server.ehlo()
+                            server.starttls()
+                            server.ehlo()
+                            server.login(my_gmail, app_password)
+                            server.sendmail(my_gmail, receiver_email, msg.as_string())
+                    sent = True
+                    break
+                except Exception as err:
+                    errors.append(f"{mode}: {type(err).__name__}: {err}")
 
         if not sent:
-            raise RuntimeError(" | ".join(errors))
+            raise RuntimeError(" | ".join(errors) or "No email transport configured in .env")
 
         flash('Thank you! Your feedback has been successfully emailed.')
     except Exception as e:
@@ -349,4 +453,4 @@ def video_feed():
 
 
 if __name__ == '__main__':
-    app.run(debug=False, port=5000, threaded=True)
+    app.run(debug=False, host="0.0.0.0", port=5000, threaded=True)
